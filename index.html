@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReriClima — Copiloto do Café · Cerrado Mineiro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="rericlima/styles.css">
+</head>
+<body>
+
+<!-- ============================ LOGIN ============================ -->
+<section id="login">
+  <div class="login-hero">
+    <div>
+      <img class="emblem" src="rericlima/emblem.png" alt="ReriClima">
+      <h1>Menos água. <span class="g">Café mais valioso.</span> <span class="b">Toda safra.</span></h1>
+      <p class="tag-line">O copiloto que diz, em linguagem simples, <b>quando irrigar e quando segurar</b> — usando satélite e clima, sem aparelho caro na lavoura.</p>
+    </div>
+    <div class="pts">
+      <div class="pt"><span class="ic" data-icon="satelite"></span><div><b>Monitorado por satélite.</b> Cada talhão acompanhado de cima, sem instalar nada no campo.</div></div>
+      <div class="pt"><span class="ic" data-icon="gota"></span><div><b>Economia de verdade.</b> Estresse Hídrico Controlado: −33% de água e energia, +13 sacas por hectare.</div></div>
+      <div class="pt"><span class="ic" data-icon="chat"></span><div><b>Aviso no seu tempo.</b> A recomendação chega pronta no celular, do jeito que você já usa o WhatsApp.</div></div>
+    </div>
+    <div class="foot">Araguari/MG · Cerrado Mineiro · Protótipo Hackathon 2026</div>
+  </div>
+
+  <div class="login-form-wrap">
+    <div class="login-card">
+      <h1 class="hello display">Bem-vindo de volta</h1>
+      <p class="sub">Entre para ver a recomendação da sua lavoura hoje.</p>
+
+      <div class="role-pick" id="rolePick">
+        <button class="role active" data-role="produtor">
+          <span class="ic" data-icon="user"></span>
+          <div class="rt">Sou Produtor</div>
+          <div class="rd">Vejo o que fazer na minha lavoura</div>
+        </button>
+        <button class="role" data-role="agronomo">
+          <span class="ic" data-icon="clip"></span>
+          <div class="rt">Sou Agrônomo</div>
+          <div class="rd">Acompanho várias fazendas</div>
+        </button>
+      </div>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="lgUser">Celular ou e-mail</label>
+          <input id="lgUser" type="text" placeholder="(34) 9 9999-0000" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="lgPass">Senha</label>
+          <input id="lgPass" type="password" placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" style="margin-top:6px">Entrar</button>
+      </form>
+
+      <div class="login-or">ou</div>
+      <button class="btn btn-wa btn-block" id="waLogin"><span data-icon="chat"></span> Entrar com WhatsApp</button>
+      <p class="login-hint">Demonstração — pode entrar com qualquer dado para explorar o sistema.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ APP ============================ -->
+<div id="app">
+  <!-- topbar -->
+  <header class="topbar">
+    <div class="brand">
+      <img class="mk" src="rericlima/emblem.png" alt="">
+      <div>
+        <div class="nm"><span class="b">Reri</span><span class="g">Clima</span></div>
+        <div class="pl" id="propName">Fazenda Boa Vista · Araguari/MG</div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="status" id="statusPill"><span class="dot"></span><span class="txt" id="statusTxt">Carregando clima…</span></div>
+    <div class="acct">
+      <button class="acct-btn" id="acctBtn">
+        <span class="avatar" id="acctAv">J</span>
+        <span class="who"><span class="n" id="acctName">Seu João</span><span class="r" id="acctRole">Produtor</span></span>
+        <span class="cv" data-icon="chevron"></span>
+      </button>
+      <div class="menu" id="acctMenu">
+        <div class="mhead">
+          <span class="avatar" id="acctAv2">J</span>
+          <div><div class="n" id="acctName2">Seu João</div><div class="e" id="acctEmail">joao@fazendaboavista.com.br</div></div>
+        </div>
+        <button class="mitem" id="miConta"><span data-icon="cog"></span> Gerenciar conta</button>
+        <button class="mitem" id="miProp"><span data-icon="swap"></span> Trocar de propriedade</button>
+        <button class="mitem" id="miTec"><span data-icon="satelite"></span> Ver detalhes técnicos</button>
+        <div class="divider"></div>
+        <button class="mitem danger" id="miSair"><span data-icon="logout"></span> Sair da conta</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- nav lateral (desktop) -->
+    <nav class="nav" id="navSide"></nav>
+
+    <main class="main">
+      <!-- simulador de dia (linha do tempo da safra) -->
+      <div class="timesim" id="timesim">
+        <div class="tt"><span data-icon="cal"></span> Linha do tempo da safra <span class="badge-sim" style="margin-left:6px">DEMO</span></div>
+        <div class="dnow" id="simDate">—</div>
+        <input type="range" id="simSlider" min="0" max="100" value="0">
+        <div class="sim-presets" id="simPresets"></div>
+      </div>
+
+      <!-- ===================== HOJE ===================== -->
+      <section class="page on" id="page-hoje" data-screen-label="Hoje">
+        <div class="page-head">
+          <h2>O que fazer hoje</h2>
+          <div class="ph-sub">A recomendação da sua lavoura, em uma olhada.</div>
+        </div>
+
+        <div class="grid-12">
+          <div>
+            <div class="card">
+              <div class="semaforo">
+                <div class="lights">
+                  <div class="light r" id="lt-r"></div>
+                  <div class="light y" id="lt-y"></div>
+                  <div class="light g" id="lt-g"></div>
+                </div>
+                <div class="msg">
+                  <div class="big" id="sfBig">—</div>
+                  <div class="small" id="sfSmall"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="kicker">Recomendação do dia</div>
+              <div class="wa">
+                <div class="wa-head">
+                  <div class="wa-ava" data-icon="planta"></div>
+                  <div class="wa-name">ReriClima<span>copiloto agronômico · agora</span></div>
+                </div>
+                <div class="bubble">
+                  <span class="fase-tag" id="faseTag">—</span>
+                  <span class="acao" id="waAcao">—</span>
+                  <span class="det" id="waDet"></span>
+                  <div class="time" id="waTime">✓✓</div>
+                </div>
+              </div>
+              <button class="more-btn" data-more="hojeMore" style="margin-top:14px"><span data-icon="chevron"></span> Ver os números por trás disso</button>
+              <div class="more-body" id="hojeMore">
+                <div class="grid-3" style="margin-top:4px">
+                  <div class="kpi water"><span class="ic" data-icon="gota"></span><div class="v" id="hbChuva">—</div><div class="k">Chuva últimos 7 dias</div></div>
+                  <div class="kpi sun"><span class="ic" data-icon="sol"></span><div class="v" id="hbEtc">—</div><div class="k">Demanda da planta (ETc) hoje</div></div>
+                  <div class="kpi"><span class="ic" data-icon="folha"></span><div class="v" id="hbDef">—</div><div class="k">Falta de água no solo</div></div>
+                </div>
+                <div class="explain" style="margin-top:14px"><span data-icon="info"></span><div>A planta “pede” água (ETc) e a chuva “devolve”. Quando o que falta passa do limite e estamos na época certa, o sistema avisa.</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card">
+              <div class="card-h"><h3>Previsão — próximos 7 dias</h3><span class="sm" id="prevFonte"></span></div>
+              <div id="prev7"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-h"><h3>Onde você está no ciclo</h3></div>
+              <div id="ondeCiclo"></div>
+              <button class="btn btn-ghost btn-block" data-goto="ciclo" style="margin-top:14px">Entender o ciclo do café</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== MINHA LAVOURA ===================== -->
+      <section class="page" id="page-lavoura" data-screen-label="Minha Lavoura">
+        <div class="page-head">
+          <h2>Minha lavoura</h2>
+          <div class="ph-sub">Cada talhão acompanhado por satélite. Quanto mais quente a cor, mais sede a planta tem.</div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>Mapa da propriedade</h3><span class="sm">🛰️ satélite + clima · 📍 ponto validado em campo</span></div>
+          <div id="mapaGeo" class="map-box" style="display:none"></div>
+          <svg id="mapa" viewBox="0 0 600 300" width="100%" height="300" preserveAspectRatio="none" style="display:block;max-width:100%;border-radius:16px"></svg>
+          <div class="legend">
+            <span><i style="background:#cfe8c9"></i>Sem estresse</span>
+            <span><i style="background:#f5d28a"></i>Leve</span>
+            <span><i style="background:#e8a06a"></i>Moderado</span>
+            <span><i style="background:#d46a3f"></i>Alto</span>
+          </div>
+          <div class="note tiny">Polígonos ilustrativos sobre imagem de satélite (Esri). No produto, vêm do cadastro real da fazenda (KML/GPS).</div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>Seus talhões</h3><span class="sm">toque para ver no mapa</span></div>
+          <div class="talhao-list" id="talhaoList"></div>
+        </div>
+      </section>
+
+      <!-- ===================== ÁGUA & ECONOMIA ===================== -->
+      <section class="page" id="page-agua" data-screen-label="Água e Economia">
+        <div class="page-head">
+          <h2>Água &amp; economia</h2>
+          <div class="ph-sub">O que você já deixou de gastar — e quanto o café pode valer a mais.</div>
+        </div>
+        <div class="grid-2">
+          <div class="kpi water"><span class="ic" data-icon="gota"></span><div class="v" id="kAgua">—</div><div class="k">Água economizada nesta janela de estresse</div></div>
+          <div class="kpi sun"><span class="ic" data-icon="raio"></span><div class="v" id="kEnergia">—</div><div class="k">Energia de bombeamento poupada (R$)</div></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>De commodity a café especial</h3><span class="badge-sim">ILUSTRATIVO · 10 ha</span></div>
+          <p class="muted" style="margin-bottom:16px">A florada uniforme do estresse controlado gera mais grão cereja. Café mais uniforme entra na categoria de <b>especial</b> — e especial vale bem mais.</p>
+          <div class="grid-2" style="margin-bottom:18px">
+            <div class="kpi sun"><span class="ic" data-icon="planta"></span><div class="v" id="kCereja">85%</div><div class="k">Grãos cereja esperados na colheita</div></div>
+            <div class="kpi"><span class="ic" data-icon="grafico"></span><div class="v" id="kSacas">+13</div><div class="k">Sacas/ha vs irrigar o ano todo</div></div>
+          </div>
+          <div class="grid-3">
+            <div class="kpi"><div class="v" id="mComm">—</div><div class="k">Receita como commodity</div></div>
+            <div class="kpi" style="background:var(--green);"><div class="v" id="mEsp" style="color:#fff">—</div><div class="k" style="color:#dff1e0">Com parte virando especial</div></div>
+            <div class="kpi sun"><div class="v" id="mDelta">—</div><div class="k">Ganho potencial</div></div>
+          </div>
+          <button class="more-btn" data-more="aguaMore" style="margin-top:16px"><span data-icon="chevron"></span> Como esse número é calculado</button>
+          <div class="more-body" id="aguaMore"><div class="note" id="moneyNote"></div></div>
+        </div>
+      </section>
+
+      <!-- ===================== CICLO DO CAFÉ ===================== -->
+      <section class="page" id="page-ciclo" data-screen-label="Ciclo do Café">
+        <div class="page-head">
+          <h2>O ciclo do café</h2>
+          <div class="ph-sub">Segurar a água na hora certa (jun–ago) faz a lavoura florar tudo de uma vez. É o segredo do café especial.</div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>As 5 fases da safra</h3><span class="sm">a fase de hoje fica em destaque</span></div>
+          <div class="fases" id="fases"></div>
+        </div>
+        <div class="grid-12">
+          <div class="card">
+            <div class="card-h"><h3>Nível de estresse da planta</h3></div>
+            <div class="stress-wrap">
+              <div class="stress-bar">
+                <div class="stress-ptr" id="stressPtr"></div>
+                <div class="stress-mark" id="stressMark" style="left:0%"></div>
+              </div>
+              <div class="stress-scale"><span>Bem irrigada</span><span>Ponto ideal (~−2 MPa)</span></div>
+            </div>
+            <div class="explain" style="margin-top:18px"><span data-icon="info"></span><div>O “estresse” aqui é proposital e controlado: deixa a planta com sede o suficiente para sincronizar a florada — sem passar do ponto e prejudicar a lavoura.</div></div>
+          </div>
+          <div>
+            <div class="kpi" style="margin-bottom:14px"><span class="ic" data-icon="cal"></span><div class="v" id="kDia">—</div><div class="k">Dia dentro da janela de estresse</div></div>
+            <div class="kpi blue"><span class="ic" data-icon="termometro"></span><div class="v" id="kMpa">—</div><div class="k">Potencial foliar estimado (MPa)</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== HISTÓRICO ===================== -->
+      <section class="page" id="page-hist" data-screen-label="Histórico">
+        <div class="page-head">
+          <h2>Histórico</h2>
+          <div class="ph-sub">Como o estresse da lavoura evoluiu ao longo do tempo.</div>
+        </div>
+        <div class="card">
+          <div class="card-h">
+            <h3>Estresse hídrico ao longo do tempo</h3>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--ink-soft)">
+              De <input type="date" id="histIni" class="datein"> até <input type="date" id="histFim" class="datein">
+            </div>
+          </div>
+          <div class="subtabs" id="histPresets"></div>
+          <svg id="histChart" viewBox="0 0 700 220" width="100%" height="220" preserveAspectRatio="none" style="display:block;max-width:100%"></svg>
+          <div class="legend">
+            <span><i style="background:#1F8A3C"></i>Estresse estimado</span>
+            <span><i style="background:#FBEFCD"></i>Janela do estresse controlado</span>
+            <span id="histStats" style="margin-left:auto"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== DETALHES TÉCNICOS ===================== -->
+      <section class="page" id="page-tecnico" data-screen-label="Detalhes Técnicos">
+        <div class="page-head">
+          <h2>Detalhes técnicos <span class="badge-sim">PARA TÉCNICOS</span></h2>
+          <div class="ph-sub">Como a inteligência funciona por baixo: satélite → NDVI → Kc → ETc, fundido com clima.</div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>Sinais por satélite</h3><span class="badge-sim">SIMULADO</span></div>
+          <div class="sensors">
+            <div class="sensor"><div class="si">🛰️</div><div class="sv" id="snNdvi">—</div><div class="sk">NDVI (vigor/fenologia)</div></div>
+            <div class="sensor"><div class="si">🌿</div><div class="sv" id="snKc">—</div><div class="sk">Kc (NDVI→Kc)</div></div>
+            <div class="sensor"><div class="si">💧</div><div class="sv" id="snEtc">—</div><div class="sk">ETc = Kc × ET₀ (mm/dia)</div></div>
+            <div class="sensor"><div class="si">📈</div><div class="sv" id="snCwsi">—</div><div class="sk">Índice de estresse (CWSI)</div></div>
+          </div>
+          <div class="fusao">Satélite + clima → <b>estresse: <span id="snFus">—</span></b></div>
+          <div class="note">Sinais <b>simulados</b> (Planet/Sentinel-2). No produto, NDVI real por talhão; a <b>validação agronômica em campo</b> (câmara de pressão pontual) calibra a estimativa.</div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>Balanço hídrico — chuva × demanda (ETc)</h3><span class="sm">últimos 60 dias + previsão</span></div>
+          <svg class="chart" id="chart" width="100%" height="220" viewBox="0 0 700 220" preserveAspectRatio="none"></svg>
+          <div class="legend">
+            <span><i style="background:#2C7FB8"></i>Chuva (mm)</span>
+            <span><i style="background:#D1481F"></i>Demanda ETc (mm)</span>
+            <span><i style="background:#1F8A3C"></i>Déficit no solo (mm)</span>
+          </div>
+        </div>
+        <div class="card flat" style="background:var(--surface-2)">
+          <div class="kicker">Honestidade técnica</div>
+          <p class="muted">Não medimos −2 MPa com instrumento caro: <b>estimamos</b> com balanço hídrico FAO-56 + satélite (NDVI→Kc→ETc), calibrado pela validação agronômica em campo. É estimativa contínua e barata, ancorada nas referências que a agronomia já confia — não substitui a câmara de pressão. Valores em R$ são ilustrativos.</p>
+          <div class="note tiny">Fontes: Open-Meteo (ET₀ FAO-56) · Embrapa / Consórcio Pesquisa Café (EHC) · OpenET · 13º Prêmio Cerrado Mineiro 2025.</div>
+        </div>
+      </section>
+
+      <div class="foot">
+        ReriClima · Copiloto de Manejo Hídrico do Café — protótipo Hackathon 2026.<br>
+        Estresse estimado por satélite + clima, calibrável com validação agronômica em campo. Não substitui medição direta. Valores em R$ são ilustrativos.
+      </div>
+    </main>
+  </div>
+
+  <!-- bottom nav (mobile) -->
+  <nav class="bottomnav"><div class="row" id="navBottom"></div></nav>
+</div>
+
+<!-- modal gerenciar conta -->
+<div class="modal-bg" id="acctModal">
+  <div class="modal">
+    <button class="mx" data-close><span data-icon="x"></span></button>
+    <h3>Gerenciar conta</h3>
+    <p class="muted" style="margin-bottom:18px">Seus dados e os da propriedade.</p>
+    <div class="field"><label>Nome</label><input id="cfName" type="text"></div>
+    <div class="field"><label>Propriedade</label><input id="cfProp" type="text" value="Fazenda Boa Vista"></div>
+    <div class="field"><label>Cidade</label><input type="text" value="Araguari/MG"></div>
+    <div class="field"><label>Área de café (ha)</label><input type="text" value="10"></div>
+    <button class="btn btn-primary btn-block" data-close style="margin-top:8px">Salvar</button>
+  </div>
+</div>
+
+<script src="rericlima/engine.js"></script>
+<script src="rericlima/icons.js"></script>
+<script src="rericlima/app.js"></script>
+</body>
+</html>
